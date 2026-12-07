@@ -165,6 +165,7 @@ void CP25RX::processNone(q15_t sample)
 
       m_state     = P25RXS_HDR;
       m_countdown = 0U;
+      m_maxCorr   = 0;
   }
 }
 
