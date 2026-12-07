@@ -28,6 +28,7 @@ bool m_dmrEnable    = true;
 bool m_ysfEnable    = true;
 bool m_p25Enable    = true;
 bool m_nxdnEnable   = true;
+bool m_dpmrEnable   = true;
 bool m_pocsagEnable = true;
 bool m_fmEnable     = true;
 
@@ -72,6 +73,11 @@ CNXDNRX nxdnRX;
 CNXDNTX nxdnTX;
 
 CCalNXDN calNXDN;
+#endif
+
+#if defined(MODE_DPMR)
+CDPMRRX dpmrRX;
+CDPMRTX dpmrTX;
 #endif
 
 #if defined(MODE_POCSAG)
@@ -130,6 +136,11 @@ void loop()
 #if defined(MODE_NXDN)
   if (m_nxdnEnable && m_modemState == STATE_NXDN)
     nxdnTX.process();
+#endif
+
+#if defined(MODE_DPMR)
+  if (m_dpmrEnable && m_modemState == STATE_DPMR)
+    dpmrTX.process();
 #endif
 
 #if defined(MODE_POCSAG)

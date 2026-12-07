@@ -38,6 +38,11 @@
 #define MODE_NXDN
 #define USE_NXDN_BOXCAR
 
+// Enable dPMR support, the boxcar filter and the transmit sinc filter are as for NXDN.
+#define MODE_DPMR
+// #define USE_DPMR_BOXCAR
+#define USE_DPMR_TX_SINC
+
 // Enable POCSAG support.
 #define MODE_POCSAG
 

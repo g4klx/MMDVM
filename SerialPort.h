@@ -64,6 +64,13 @@ public:
   void writeNXDNLost();
 #endif
 
+#if defined(MODE_DPMR)
+  void writeDPMRHeader(const uint8_t* data, uint8_t length);
+  void writeDPMRData(const uint8_t* data, uint8_t length);
+  void writeDPMREOT(const uint8_t* data, uint8_t length);
+  void writeDPMRLost();
+#endif
+
 #if defined(MODE_FM)
   void writeFMData(const uint8_t* data, uint16_t length);
   void writeFMStatus(uint8_t status);

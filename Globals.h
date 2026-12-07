@@ -48,6 +48,7 @@ enum MMDVM_STATE {
   STATE_P25       = 4,
   STATE_NXDN      = 5,
   STATE_POCSAG    = 6,
+  STATE_DPMR      = 8,
   STATE_FM        = 10,
 
   // Dummy states start at 90
@@ -84,6 +85,8 @@ enum MMDVM_STATE {
 #include "P25TX.h"
 #include "NXDNRX.h"
 #include "NXDNTX.h"
+#include "DPMRRX.h"
+#include "DPMRTX.h"
 #include "POCSAGTX.h"
 #include "CalDStarRX.h"
 #include "CalDStarTX.h"
@@ -120,6 +123,7 @@ extern bool m_dmrEnable;
 extern bool m_ysfEnable;
 extern bool m_p25Enable;
 extern bool m_nxdnEnable;
+extern bool m_dpmrEnable;
 extern bool m_pocsagEnable;
 extern bool m_fmEnable;
 
@@ -167,6 +171,11 @@ extern CNXDNRX nxdnRX;
 extern CNXDNTX nxdnTX;
 
 extern CCalNXDN calNXDN;
+#endif
+
+#if defined(MODE_DPMR)
+extern CDPMRRX dpmrRX;
+extern CDPMRTX dpmrTX;
 #endif
 
 #if defined(MODE_POCSAG)
