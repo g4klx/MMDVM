@@ -36,12 +36,13 @@ static q15_t RRC_0_2_FILTER[] = {401, 104, -340, -731, -847, -553, 112, 909, 147
 const uint16_t RRC_0_2_FILTER_LEN = 42U;
 #endif
 
-#if defined(MODE_NXDN)
-#if defined(USE_NXDN_BOXCAR)
+#if defined(USE_6K25_BOXCAR_FILTER)
 // One symbol boxcar filter
 static q15_t   BOXCAR10_FILTER[] = {6000, 6000, 6000, 6000, 6000, 6000, 6000, 6000, 6000, 6000};
 const uint16_t BOXCAR10_FILTER_LEN = 10U;
-#else
+#endif
+
+#if defined(USE_6K25_RRC_FILTER)
 // Generated using rcosdesign(0.2, 8, 10, 'sqrt') in MATLAB
 static q15_t NXDN_0_2_FILTER[] = {284, 198, 73, -78, -240, -393, -517, -590, -599, -533, -391, -181, 79, 364, 643, 880, 1041, 1097, 1026, 819,
                                   483, 39, -477, -1016, -1516, -1915, -2150, -2164, -1914, -1375, -545, 557, 1886, 3376, 4946, 6502, 7946, 9184,
@@ -53,7 +54,6 @@ const uint16_t NXDN_0_2_FILTER_LEN = 82U;
 static q15_t NXDN_ISINC_FILTER[] = {790, -1085, -1073, -553, 747, 2341, 3156, 2152, -893, -4915, -7834, -7536, -3102, 4441, 12354, 17394, 17394,
                                    12354, 4441, -3102, -7536, -7834, -4915, -893, 2152, 3156, 2341, 747, -553, -1073, -1085, 790};
 const uint16_t NXDN_ISINC_FILTER_LEN = 32U;
-#endif
 #endif
 
 #if defined(MODE_DSTAR)
@@ -95,16 +95,15 @@ m_rrc02State2(),
 m_boxcar5Filter(),
 m_boxcar5State(),
 #endif
-#if defined(MODE_NXDN)
-#if defined(USE_NXDN_BOXCAR)
+#if defined(USE_6K25_BOXCAR_FILTER)
 m_boxcar10Filter(),
 m_boxcar10State(),
-#else
+#endif
+#if defined(USE_6K25_RRC_FILTER)
 m_nxdnFilter(),
 m_nxdnISincFilter(),
 m_nxdnState(),
 m_nxdnISincState(),
-#endif
 #endif
 m_pttInvert(false),
 m_rxLevel(128 * 128),
@@ -114,6 +113,7 @@ m_dmrTXLevel(128 * 128),
 m_ysfTXLevel(128 * 128),
 m_p25TXLevel(128 * 128),
 m_nxdnTXLevel(128 * 128),
+m_dpmrTXLevel(128 * 128),
 m_pocsagTXLevel(128 * 128),
 m_fmTXLevel(128 * 128),
 m_rxDCOffset(DC_OFFSET),
@@ -163,13 +163,14 @@ m_lockout(false)
   m_boxcar5Filter.pCoeffs = BOXCAR5_FILTER;
 #endif
 
-#if defined(MODE_NXDN)
-#if defined(USE_NXDN_BOXCAR)
+#if defined(USE_6K25_BOXCAR_FILTER)
   ::memset(m_boxcar10State, 0x00U, 40U * sizeof(q15_t));
   m_boxcar10Filter.numTaps = BOXCAR10_FILTER_LEN;
   m_boxcar10Filter.pState  = m_boxcar10State;
   m_boxcar10Filter.pCoeffs = BOXCAR10_FILTER;
-#else
+#endif
+
+#if defined(USE_6K25_RRC_FILTER)
   ::memset(m_nxdnState,      0x00U, 110U * sizeof(q15_t));
   ::memset(m_nxdnISincState, 0x00U, 60U * sizeof(q15_t));
 
@@ -180,7 +181,6 @@ m_lockout(false)
   m_nxdnISincFilter.numTaps = NXDN_ISINC_FILTER_LEN;
   m_nxdnISincFilter.pState  = m_nxdnISincState;
   m_nxdnISincFilter.pCoeffs = NXDN_ISINC_FILTER;
-#endif
 #endif
 
   initInt();
@@ -301,7 +301,7 @@ void CIO::process()
   if (m_started) {
     // Two seconds timeout
     if (m_watchdog >= 48000U) {
-      if (m_modemState == STATE_DSTAR || m_modemState == STATE_DMR || m_modemState == STATE_YSF || m_modemState == STATE_P25 || m_modemState == STATE_NXDN || m_modemState == STATE_POCSAG) {
+      if (m_modemState == STATE_DSTAR || m_modemState == STATE_DMR || m_modemState == STATE_YSF || m_modemState == STATE_P25 || m_modemState == STATE_NXDN || m_modemState == STATE_DPMR || m_modemState == STATE_POCSAG) {
 #if defined(MODE_DMR)
         if (m_modemState == STATE_DMR && m_tx)
           dmrTX.setStart(false);
@@ -407,25 +407,13 @@ void CIO::process()
       }
 #endif
 
-#if defined(MODE_NXDN)
-      if (m_nxdnEnable) {
-        q15_t NXDNVals[RX_BLOCK_SIZE];
-#if defined(USE_NXDN_BOXCAR)
+#if defined(MODE_NXDN) || defined(MODE_DPMR)
+      if (m_nxdnEnable || m_dpmrEnable) {
 #if defined(USE_DCBLOCKER)
-        ::arm_fir_fast_q15(&m_boxcar10Filter, dcSamples, NXDNVals, RX_BLOCK_SIZE);
+        process6K25(dcSamples, rssi, m_nxdnEnable, m_dpmrEnable);
 #else
-        ::arm_fir_fast_q15(&m_boxcar10Filter, samples, NXDNVals, RX_BLOCK_SIZE);
+        process6K25(samples, rssi, m_nxdnEnable, m_dpmrEnable);
 #endif
-#else
-        q15_t NXDNValsTmp[RX_BLOCK_SIZE];
-#if defined(USE_DCBLOCKER)
-        ::arm_fir_fast_q15(&m_nxdnFilter, dcSamples, NXDNValsTmp, RX_BLOCK_SIZE);
-#else
-        ::arm_fir_fast_q15(&m_nxdnFilter, samples, NXDNValsTmp, RX_BLOCK_SIZE);
-#endif
-        ::arm_fir_fast_q15(&m_nxdnISincFilter, NXDNValsTmp, NXDNVals, RX_BLOCK_SIZE);
-#endif
-        nxdnRX.samples(NXDNVals, rssi, RX_BLOCK_SIZE);
       }
 #endif
 
@@ -529,23 +517,23 @@ void CIO::process()
 #if defined(MODE_NXDN)
     else if (m_modemState == STATE_NXDN) {
       if (m_nxdnEnable) {
-        q15_t NXDNVals[RX_BLOCK_SIZE];
-#if defined(USE_NXDN_BOXCAR)
 #if defined(USE_DCBLOCKER)
-        ::arm_fir_fast_q15(&m_boxcar10Filter, dcSamples, NXDNVals, RX_BLOCK_SIZE);
+        process6K25(dcSamples, rssi, true, false);
 #else
-        ::arm_fir_fast_q15(&m_boxcar10Filter, samples, NXDNVals, RX_BLOCK_SIZE);
+        process6K25(samples, rssi, true, false);
 #endif
-#else
-        q15_t NXDNValsTmp[RX_BLOCK_SIZE];
+      }
+    }
+#endif
+
+#if defined(MODE_DPMR)
+    else if (m_modemState == STATE_DPMR) {
+      if (m_dpmrEnable) {
 #if defined(USE_DCBLOCKER)
-        ::arm_fir_fast_q15(&m_nxdnFilter, dcSamples, NXDNValsTmp, RX_BLOCK_SIZE);
+        process6K25(dcSamples, rssi, false, true);
 #else
-        ::arm_fir_fast_q15(&m_nxdnFilter, samples, NXDNValsTmp, RX_BLOCK_SIZE);
+        process6K25(samples, rssi, false, true);
 #endif
-        ::arm_fir_fast_q15(&m_nxdnISincFilter, NXDNValsTmp, NXDNVals, RX_BLOCK_SIZE);
-#endif
-        nxdnRX.samples(NXDNVals, rssi, RX_BLOCK_SIZE);
       }
     }
 #endif
@@ -608,6 +596,9 @@ void CIO::write(MMDVM_STATE mode, q15_t* samples, uint16_t length, const uint8_t
     case STATE_NXDN:
       txLevel = m_nxdnTXLevel;
       break;
+    case STATE_DPMR:
+      txLevel = m_dpmrTXLevel;
+      break;
     case STATE_POCSAG:
       txLevel = m_pocsagTXLevel;
       break;
@@ -658,6 +649,64 @@ void CIO::setADCDetection(bool detect)
   m_detect = detect;
 }
 
+#if defined(MODE_NXDN) || defined(MODE_DPMR)
+void CIO::process6K25(q15_t* samples, uint16_t* rssi, bool nxdn, bool dpmr)
+{
+#if !defined(MODE_NXDN)
+  nxdn = false;
+#endif
+#if !defined(MODE_DPMR)
+  dpmr = false;
+#endif
+
+#if defined(USE_NXDN_BOXCAR)
+  bool nxdnBoxcar = nxdn;
+#else
+  bool nxdnBoxcar = false;
+#endif
+#if defined(USE_DPMR_BOXCAR)
+  bool dpmrBoxcar = dpmr;
+#else
+  bool dpmrBoxcar = false;
+#endif
+
+#if defined(USE_6K25_BOXCAR_FILTER)
+  q15_t boxcarVals[RX_BLOCK_SIZE];
+  if (nxdnBoxcar || dpmrBoxcar)
+    ::arm_fir_fast_q15(&m_boxcar10Filter, samples, boxcarVals, RX_BLOCK_SIZE);
+#endif
+
+#if defined(USE_6K25_RRC_FILTER)
+  q15_t rrcVals[RX_BLOCK_SIZE];
+  if ((nxdn && !nxdnBoxcar) || (dpmr && !dpmrBoxcar)) {
+    q15_t rrcValsTmp[RX_BLOCK_SIZE];
+    ::arm_fir_fast_q15(&m_nxdnFilter, samples, rrcValsTmp, RX_BLOCK_SIZE);
+    ::arm_fir_fast_q15(&m_nxdnISincFilter, rrcValsTmp, rrcVals, RX_BLOCK_SIZE);
+  }
+#endif
+
+#if defined(MODE_NXDN)
+  if (nxdn) {
+#if defined(USE_NXDN_BOXCAR)
+    nxdnRX.samples(boxcarVals, rssi, RX_BLOCK_SIZE);
+#else
+    nxdnRX.samples(rrcVals, rssi, RX_BLOCK_SIZE);
+#endif
+  }
+#endif
+
+#if defined(MODE_DPMR)
+  if (dpmr) {
+#if defined(USE_DPMR_BOXCAR)
+    dpmrRX.samples(boxcarVals, rssi, RX_BLOCK_SIZE);
+#else
+    dpmrRX.samples(rrcVals, rssi, RX_BLOCK_SIZE);
+#endif
+  }
+#endif
+}
+#endif
+
 void CIO::setMode(MMDVM_STATE state)
 {
   if (state == m_modemState)
@@ -670,6 +719,7 @@ void CIO::setMode(MMDVM_STATE state)
     case STATE_YSF:    setYSFInt(false);    break;
     case STATE_P25:    setP25Int(false);    break;
     case STATE_NXDN:   setNXDNInt(false);   break;
+    case STATE_DPMR:   setNXDNInt(false);   break;
     case STATE_POCSAG: setPOCSAGInt(false); break;
     case STATE_FM:     setFMInt(false);     break;
     default: break;
@@ -681,6 +731,7 @@ void CIO::setMode(MMDVM_STATE state)
     case STATE_YSF:    setYSFInt(true);    break;
     case STATE_P25:    setP25Int(true);    break;
     case STATE_NXDN:   setNXDNInt(true);   break;
+    case STATE_DPMR:   setNXDNInt(true);   break;
     case STATE_POCSAG: setPOCSAGInt(true); break;
     case STATE_FM:     setFMInt(true);     break;
     default: break;
@@ -690,7 +741,7 @@ void CIO::setMode(MMDVM_STATE state)
   m_modemState = state;
 }
 
-void CIO::setParameters(bool rxInvert, bool txInvert, bool pttInvert, uint8_t rxLevel, uint8_t cwIdTXLevel, uint8_t dstarTXLevel, uint8_t dmrTXLevel, uint8_t ysfTXLevel, uint8_t p25TXLevel, uint8_t nxdnTXLevel, uint8_t pocsagTXLevel, uint8_t fmTXLevel, int16_t txDCOffset, int16_t rxDCOffset, bool useCOSAsLockout)
+void CIO::setParameters(bool rxInvert, bool txInvert, bool pttInvert, uint8_t rxLevel, uint8_t cwIdTXLevel, uint8_t dstarTXLevel, uint8_t dmrTXLevel, uint8_t ysfTXLevel, uint8_t p25TXLevel, uint8_t nxdnTXLevel, uint8_t dpmrTXLevel, uint8_t pocsagTXLevel, uint8_t fmTXLevel, int16_t txDCOffset, int16_t rxDCOffset, bool useCOSAsLockout)
 {
   m_pttInvert = pttInvert;
 
@@ -701,6 +752,7 @@ void CIO::setParameters(bool rxInvert, bool txInvert, bool pttInvert, uint8_t rx
   m_ysfTXLevel    = q15_t(ysfTXLevel * 128);
   m_p25TXLevel    = q15_t(p25TXLevel * 128);
   m_nxdnTXLevel   = q15_t(nxdnTXLevel * 128);
+  m_dpmrTXLevel   = q15_t(dpmrTXLevel * 128);
   m_pocsagTXLevel = q15_t(pocsagTXLevel * 128);
   m_fmTXLevel     = q15_t(fmTXLevel * 128);
 
@@ -718,6 +770,7 @@ void CIO::setParameters(bool rxInvert, bool txInvert, bool pttInvert, uint8_t rx
     m_ysfTXLevel    = -m_ysfTXLevel;
     m_p25TXLevel    = -m_p25TXLevel;
     m_nxdnTXLevel   = -m_nxdnTXLevel;
+    m_dpmrTXLevel   = -m_dpmrTXLevel;
     m_pocsagTXLevel = -m_pocsagTXLevel;
   }
 }

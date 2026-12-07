@@ -23,6 +23,13 @@
 
 #include "RingBuffer.h"
 
+#if (defined(MODE_NXDN) && defined(USE_NXDN_BOXCAR)) || (defined(MODE_DPMR) && defined(USE_DPMR_BOXCAR))
+#define USE_6K25_BOXCAR_FILTER
+#endif
+#if (defined(MODE_NXDN) && !defined(USE_NXDN_BOXCAR)) || (defined(MODE_DPMR) && !defined(USE_DPMR_BOXCAR))
+#define USE_6K25_RRC_FILTER
+#endif
+
 struct TSample {
   volatile uint16_t sample;
   volatile uint8_t control;
@@ -46,7 +53,7 @@ public:
   
   void interrupt();
 
-  void setParameters(bool rxInvert, bool txInvert, bool pttInvert, uint8_t rxLevel, uint8_t cwIdTXLevel, uint8_t dstarTXLevel, uint8_t dmrTXLevel, uint8_t ysfTXLevel, uint8_t p25TXLevel, uint8_t nxdnTXLevel, uint8_t pocsagTXLevel, uint8_t fmTXLevel, int16_t txDCOffset, int16_t rxDCOffset, bool useCOSAsLockout);
+  void setParameters(bool rxInvert, bool txInvert, bool pttInvert, uint8_t rxLevel, uint8_t cwIdTXLevel, uint8_t dstarTXLevel, uint8_t dmrTXLevel, uint8_t ysfTXLevel, uint8_t p25TXLevel, uint8_t nxdnTXLevel, uint8_t dpmrTXLevel, uint8_t pocsagTXLevel, uint8_t fmTXLevel, int16_t txDCOffset, int16_t rxDCOffset, bool useCOSAsLockout);
 
   void getOverflow(bool& adcOverflow, bool& dacOverflow);
 
@@ -96,16 +103,16 @@ private:
   q15_t                m_boxcar5State[30U];        // NoTaps + BlockSize - 1,  6 + 20 - 1 plus some spare
 #endif
 
-#if defined(MODE_NXDN)
-#if defined(USE_NXDN_BOXCAR)
+#if defined(USE_6K25_BOXCAR_FILTER)
   arm_fir_instance_q15 m_boxcar10Filter;
   q15_t                m_boxcar10State[40U];      // NoTaps + BlockSize - 1, 10 + 20 - 1 plus some spare
-#else
+#endif
+
+#if defined(USE_6K25_RRC_FILTER)
   arm_fir_instance_q15 m_nxdnFilter;
   arm_fir_instance_q15 m_nxdnISincFilter;
   q15_t                m_nxdnState[110U];         // NoTaps + BlockSize - 1, 82 + 20 - 1 plus some spare
   q15_t                m_nxdnISincState[60U];     // NoTaps + BlockSize - 1, 32 + 20 - 1 plus some spare
-#endif
 #endif
 
   bool                 m_pttInvert;
@@ -116,6 +123,7 @@ private:
   q15_t                m_ysfTXLevel;
   q15_t                m_p25TXLevel;
   q15_t                m_nxdnTXLevel;
+  q15_t                m_dpmrTXLevel;
   q15_t                m_pocsagTXLevel;
   q15_t                m_fmTXLevel;
 
@@ -154,6 +162,10 @@ private:
   void setPOCSAGInt(bool on);
   void setFMInt(bool on);
   
+#if defined(MODE_NXDN) || defined(MODE_DPMR)
+  void process6K25(q15_t* samples, uint16_t* rssi, bool nxdn, bool dpmr);
+#endif
+
   void delayInt(unsigned int dly);
 };
 
