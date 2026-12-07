@@ -137,7 +137,7 @@ void CDMRIdleRX::processSample(q15_t sample)
         m_centre    = centre;
         m_threshold = threshold;
 
-        m_endPtr    = m_dataPtr + DMR_SLOT_TYPE_LENGTH_SAMPLES / 2U + DMR_INFO_LENGTH_SAMPLES / 2U - 1U;
+        m_endPtr    = m_dataPtr + DMR_SLOT_TYPE_LENGTH_SAMPLES / 2U + DMR_INFO_LENGTH_SAMPLES / 2U;
         if (m_endPtr >= DMR_FRAME_LENGTH_SAMPLES)
           m_endPtr -= DMR_FRAME_LENGTH_SAMPLES;
       }
@@ -145,7 +145,7 @@ void CDMRIdleRX::processSample(q15_t sample)
   }
 
   if (m_dataPtr == m_endPtr) {
-    uint16_t ptr = m_endPtr + DMR_RADIO_SYMBOL_LENGTH + 1U;
+    uint16_t ptr = m_endPtr + DMR_RADIO_SYMBOL_LENGTH;
     if (ptr >= DMR_FRAME_LENGTH_SAMPLES)
 	  ptr -= DMR_FRAME_LENGTH_SAMPLES;
 

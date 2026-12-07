@@ -393,7 +393,7 @@ bool CP25RX::correlateSync()
         // These are the positions of the start and end of an LDU
         m_lduStartPtr = startPtr;
 
-        m_lduEndPtr = m_dataPtr + P25_LDU_FRAME_LENGTH_SAMPLES - P25_SYNC_LENGTH_SAMPLES - 1U;
+        m_lduEndPtr = m_dataPtr + P25_LDU_FRAME_LENGTH_SAMPLES - P25_SYNC_LENGTH_SAMPLES;
         if (m_lduEndPtr >= P25_LDU_FRAME_LENGTH_SAMPLES)
           m_lduEndPtr -= P25_LDU_FRAME_LENGTH_SAMPLES;
 

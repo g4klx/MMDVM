@@ -123,7 +123,7 @@ bool CDMRDMORX::processSample(q15_t sample, uint16_t rssi)
     uint8_t frame[DMR_FRAME_LENGTH_BYTES + 3U];
     frame[0U] = m_control;
 
-    uint16_t ptr = m_endPtr + DMO_BUFFER_LENGTH_SAMPLES - DMR_FRAME_LENGTH_SAMPLES + DMR_RADIO_SYMBOL_LENGTH + 1U;
+    uint16_t ptr = m_endPtr + DMO_BUFFER_LENGTH_SAMPLES - DMR_FRAME_LENGTH_SAMPLES + DMR_RADIO_SYMBOL_LENGTH;
     if (ptr >= DMO_BUFFER_LENGTH_SAMPLES)
       ptr -= DMO_BUFFER_LENGTH_SAMPLES;
 
@@ -324,7 +324,7 @@ void CDMRDMORX::correlateSync(bool first)
           if (m_startPtr >= DMO_BUFFER_LENGTH_SAMPLES)
             m_startPtr -= DMO_BUFFER_LENGTH_SAMPLES;
 
-          m_endPtr = m_dataPtr + DMR_SLOT_TYPE_LENGTH_SAMPLES / 2U + DMR_INFO_LENGTH_SAMPLES / 2U - 1U;
+          m_endPtr = m_dataPtr + DMR_SLOT_TYPE_LENGTH_SAMPLES / 2U + DMR_INFO_LENGTH_SAMPLES / 2U;
           if (m_endPtr >= DMO_BUFFER_LENGTH_SAMPLES)
             m_endPtr -= DMO_BUFFER_LENGTH_SAMPLES;
         }
@@ -355,7 +355,7 @@ void CDMRDMORX::correlateSync(bool first)
           if (m_startPtr >= DMO_BUFFER_LENGTH_SAMPLES)
             m_startPtr -= DMO_BUFFER_LENGTH_SAMPLES;
 
-          m_endPtr   = m_dataPtr + DMR_SLOT_TYPE_LENGTH_SAMPLES / 2U + DMR_INFO_LENGTH_SAMPLES / 2U - 1U;
+          m_endPtr   = m_dataPtr + DMR_SLOT_TYPE_LENGTH_SAMPLES / 2U + DMR_INFO_LENGTH_SAMPLES / 2U;
           if (m_endPtr >= DMO_BUFFER_LENGTH_SAMPLES)
             m_endPtr -= DMO_BUFFER_LENGTH_SAMPLES;
         }

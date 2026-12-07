@@ -276,7 +276,7 @@ bool CNXDNRX::correlateFSW()
 
         m_startPtr = startPtr;
 
-        m_endPtr = m_dataPtr + NXDN_FRAME_LENGTH_SAMPLES - NXDN_FSW_LENGTH_SAMPLES - 1U;
+        m_endPtr = m_dataPtr + NXDN_FRAME_LENGTH_SAMPLES - NXDN_FSW_LENGTH_SAMPLES;
         if (m_endPtr >= NXDN_FRAME_LENGTH_SAMPLES)
           m_endPtr -= NXDN_FRAME_LENGTH_SAMPLES;
 

@@ -276,7 +276,7 @@ bool CYSFRX::correlateSync()
 
         m_startPtr = startPtr;
 
-        m_endPtr = m_dataPtr + YSF_FRAME_LENGTH_SAMPLES - YSF_SYNC_LENGTH_SAMPLES - 1U;
+        m_endPtr = m_dataPtr + YSF_FRAME_LENGTH_SAMPLES - YSF_SYNC_LENGTH_SAMPLES;
         if (m_endPtr >= YSF_FRAME_LENGTH_SAMPLES)
           m_endPtr -= YSF_FRAME_LENGTH_SAMPLES;
 
