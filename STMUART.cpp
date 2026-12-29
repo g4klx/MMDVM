@@ -59,8 +59,10 @@ void CSTMUART::handleIRQ()
     return;
 
   if (USART_GetITStatus(m_usart, USART_IT_RXNE)) {
+    // Always read the data register, otherwise a full FIFO leaves the interrupt pending forever
+    uint8_t c = (uint8_t) USART_ReceiveData(m_usart);
     if(!m_rxFifo.isFull())
-      m_rxFifo.put((uint8_t) USART_ReceiveData(m_usart));
+      m_rxFifo.put(c);
     USART_ClearITPendingBit(m_usart, USART_IT_RXNE);
   }
 
