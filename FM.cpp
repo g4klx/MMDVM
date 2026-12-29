@@ -518,7 +518,7 @@ void CFM::simplexStateMachine(bool validRFSignal, bool validExtSignal)
       timeoutRFStateSimplex(validRFSignal);
       break;
     case FS_TIMEOUT_WAIT_RF:
-      timeoutRFStateSimplex(validRFSignal);
+      timeoutRFWaitStateSimplex(validRFSignal);
       break;
     case FS_RELAYING_EXT:
       relayingExtStateSimplex(validExtSignal);
