@@ -838,8 +838,15 @@ void CSerialPort::process()
       }
     } else if (m_ptr == 1U) {
       // Handle the frame length, 1/2
-      m_len = m_buffer[m_ptr] = c;
-      m_ptr = 2U;
+      if (c == 1U || c == 2U) {
+        // No message is this short, so a byte was lost. Look for the next frame start,
+        // otherwise the message never ends and overruns the buffer.
+        m_ptr = 0U;
+        m_len = 0U;
+      } else {
+        m_len = m_buffer[m_ptr] = c;
+        m_ptr = 2U;
+      }
     } else if (m_ptr == 2U) {
       // Handle the frame length, 2/2
       m_buffer[m_ptr] = c;
