@@ -57,7 +57,7 @@ bool CFMNoiseSquelch::process(q15_t sample)
   m_q1 = m_q0;
 
   // Q31 multiplication, t3 = m_coeffDivTwo * 2 * m_q1
-  q63_t t1 = COEFF_DIV_TWO * m_q1;
+  q63_t t1 = q63_t(COEFF_DIV_TWO) * m_q1;   // 64-bit, a 32-bit product overflows and moves the centre to 6000Hz
   q31_t t2 = __SSAT((t1 >> 31), 31);
   q31_t t3 = t2 * 2;
 
@@ -77,7 +77,7 @@ bool CFMNoiseSquelch::process(q15_t sample)
     // Q31 multiplication, t9 = m_q0 * m_q1 * m_coeffDivTwo * 2
     q63_t t5 = q63_t(m_q0) * q63_t(m_q1);
     q31_t t6 = __SSAT((t5 >> 31), 31);
-    q63_t t7 = t6 * COEFF_DIV_TWO;
+    q63_t t7 = q63_t(t6) * COEFF_DIV_TWO;
     q31_t t8 = __SSAT((t7 >> 31), 31);
     q31_t t9  = t8 * 2;
 
@@ -86,9 +86,11 @@ bool CFMNoiseSquelch::process(q15_t sample)
 
     bool previousState = m_state;
 
-    q31_t threshold = m_highThreshold;
+    // This measures noise, so a closed squelch opens below the low threshold,
+    // and an open one closes above the high threshold
+    q31_t threshold = m_lowThreshold;
     if (previousState)
-      threshold = m_lowThreshold;
+      threshold = m_highThreshold;
 
     if (!m_state) {
       if (value < threshold)
@@ -106,8 +108,11 @@ bool CFMNoiseSquelch::process(q15_t sample)
 
     m_state = m_validCount >= 10U && m_invalidCount < 10U;
 
-    if(previousState && !m_state)
+    // Both have to start again, otherwise one quiet block opens the squelch again
+    if (previousState && !m_state) {
+      m_validCount   = 0U;
       m_invalidCount = 0U;
+    }
 
     if (previousState != m_state) {
       DEBUG4("Noise Squelch Value / Threshold / Valid", value, threshold, m_state);
