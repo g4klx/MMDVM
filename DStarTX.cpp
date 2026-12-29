@@ -223,9 +223,11 @@ void CDStarTX::process()
       uint8_t dummy;
       m_buffer.get(dummy);
 
-      uint8_t header[DSTAR_HEADER_LENGTH_BYTES];
+      // The convolution reads two flush bits after the header, they must be zero
+      uint8_t header[DSTAR_HEADER_LENGTH_BYTES + 1U];
       for (uint8_t i = 0U; i < DSTAR_HEADER_LENGTH_BYTES; i++)
         m_buffer.get(header[i]);
+      header[DSTAR_HEADER_LENGTH_BYTES] = 0x00U;
 
       uint8_t buffer[86U];
       txHeader(header, buffer + 2U);
