@@ -563,7 +563,8 @@ uint8_t CSerialPort::setConfig(const uint8_t* data, uint16_t length)
 #if defined(MODE_FM)
 uint8_t CSerialPort::setFMParams1(const uint8_t* data, uint16_t length)
 {
-  if (length < 8U)
+  // The callsign has to fit into its buffer
+  if (length < 8U || length > (7U + 49U))
     return 4U;
 
   uint8_t  speed     = data[0U];;
@@ -588,7 +589,8 @@ uint8_t CSerialPort::setFMParams1(const uint8_t* data, uint16_t length)
 
 uint8_t CSerialPort::setFMParams2(const uint8_t* data, uint16_t length)
 {
-  if (length < 6U)
+  // The ack has to fit into its buffer
+  if (length < 6U || length > (5U + 49U))
     return 4U;
 
   uint8_t  speed     = data[0U];
@@ -639,7 +641,8 @@ uint8_t CSerialPort::setFMParams3(const uint8_t* data, uint16_t length)
 
 uint8_t CSerialPort::setFMParams4(const uint8_t* data, uint16_t length)
 {
-  if (length < 4U)
+  // The ack has to fit into its buffer
+  if (length < 4U || length > (4U + 49U))
     return 4U;
 
   uint8_t  audioBoost = data[0U];
@@ -891,8 +894,15 @@ void CSerialPort::process()
       }
     } else if (m_ptr == 1U) {
       // Handle the frame length, 1/2
-      m_len = m_buffer[m_ptr] = c;
-      m_ptr = 2U;
+      if (c == 1U || c == 2U) {
+        // No message is this short, so a byte was lost. Look for the next frame start,
+        // otherwise the message never ends and overruns the buffer.
+        m_ptr = 0U;
+        m_len = 0U;
+      } else {
+        m_len = m_buffer[m_ptr] = c;
+        m_ptr = 2U;
+      }
     } else if (m_ptr == 2U) {
       // Handle the frame length, 2/2
       m_buffer[m_ptr] = c;
